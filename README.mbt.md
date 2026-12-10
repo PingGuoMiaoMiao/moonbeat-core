@@ -81,6 +81,28 @@ moon run --target wasm cmd/judge
 - `js` / `wasm-gc` 构建正常，但产物中**不含 CLI**——`async/fs` 在这两个后端是
   `unimplemented`，无法读文件。库的解析/判定/计分功能在所有四目标均可用。
 
+### 用沙箱策略运行 wasm demo
+
+`moonrun` 支持 `--policy` 限制 wasm 的宿主访问。仓库提供两个等价脚本，
+都会构建 wasm、生成只放行 `fixtures` 目录的临时策略、运行后自动清理：
+
+```powershell
+# PowerShell（Windows 默认终端，先 cd 到项目根）
+powershell -File .\scripts\run-wasm-with-policy.ps1
+powershell -File .\scripts\run-wasm-with-policy.ps1 fixtures/mini.phi.json   # 指定谱面
+# 也可从任意目录用绝对路径调用，脚本会自定位项目根
+```
+
+```bash
+# Git Bash / Linux / macOS
+sh scripts/run-wasm-with-policy.sh
+sh scripts/run-wasm-with-policy.sh fixtures/mini.phi.json
+```
+
+脚本可从任意目录调用（自定位项目根）。输出中 `runtime` 一栏会显示实际使用的
+`moonrun` 路径；若把策略改成 `{"fs":{}}`，则会看到 `Sandbox policy blocked file read`，
+证明文件访问来自 moonrun 宿主、且可被策略约束。
+
 ## 待完善（后续步骤）
 
 - [x] `cmd/judge` 从文件路径读取谱面（native-only + async/fs；内置示例作为无参数回退）
