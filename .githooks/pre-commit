@@ -1,3 +1,4 @@
 #!/bin/sh
-
-moon check
+# Check all targets so native-only packages (e.g. cmd/judge, which uses async/fs
+# for file IO) are not skipped by the default wasm backend.
+moon check --deny-warn --target all

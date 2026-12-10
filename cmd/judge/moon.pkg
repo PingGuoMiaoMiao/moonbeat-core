@@ -1,6 +1,15 @@
 import {
   "PingGuoMiaoMiao/moonbeat-core/core",
   "PingGuoMiaoMiao/moonbeat-core/parse",
+  "moonbitlang/core/env",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
 }
+
+options("allow-experimental-packages": ["moonbitlang/core/async", "moonbitlang/core/async/fs"])
+
+// File IO via async/fs is available on native only. This is a package-level
+// restriction: the library packages (core/parse/time) still target all four.
+supported_targets = "-all+native"
 
 pkgtype(kind: "executable")

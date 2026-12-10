@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: Check all targets
+        run: moon check --deny-warn --target all
+
+      - name: Test all targets
+        run: moon test --deny-warn --target all
+
+      - name: Native CLI smoke test
+        run: moon run --target native cmd/judge fixtures/mini.phi.json

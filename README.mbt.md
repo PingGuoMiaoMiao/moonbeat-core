@@ -20,7 +20,7 @@ moonbeat-core/
 ├── core/                   # 谱面数据模型、判定状态机、计分
 ├── parse/                  # 官谱 JSON 解析
 ├── time/                   # 拍数 / 时间换算
-└── cmd/judge/              # 端到端 CLI demo（内置示例谱面）
+└── cmd/judge/              # 端到端 CLI demo（native，从文件路径读谱面）
 ```
 
 ## Scope（已实现）
@@ -54,14 +54,31 @@ let sc = @core.score(state, total_notes)
 ## 本地开发
 
 ```bash
-moon check --target all
-moon test  --target all
-moon run   cmd/judge      # 输出：parsed 1 line / 5 notes, score 1000000
+# 库保持四目标；检查与测试覆盖全部后端
+moon check --deny-warn --target all
+moon test  --deny-warn --target all
 ```
+
+### 运行 CLI demo
+
+CLI 用于演示「解析 → 判定 → 计分」全链路。它依赖 `async/fs` 读文件，
+因此**仅限 native 后端**；库包（core/parse/time）仍是四目标，不受影响。
+
+```bash
+# 从文件路径读取谱面（推荐）
+moon run --target native cmd/judge fixtures/mini.phi.json
+# 输出：parsed 1 line(s), 5 note(s) / score: 1000000
+
+# 不带参数时使用内置示例谱面（向后兼容）
+moon run --target native cmd/judge
+```
+
+注意：`moon run cmd/judge`（不带 `--target native`）会失败——默认 wasm 后端
+不包含这个 native-only 包。wasm / js 构建正常，只是产物中不含 CLI。
 
 ## 待完善（后续步骤）
 
-- [ ] `cmd/judge` 从文件路径读取谱面（当前内置示例字符串）
+- [x] `cmd/judge` 从文件路径读取谱面（native-only + async/fs；内置示例作为无参数回退）
 - [ ] Hold 中途判定 / Flick 方向判定（当前简化为时间点判定）
 - [ ] JS/WASM 导出 API，供前端调用
 - [ ] 更多 fixture 与覆盖率分析（`moon coverage`）
