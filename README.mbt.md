@@ -20,7 +20,7 @@ moonbeat-core/
 ├── core/                   # 谱面数据模型、判定状态机、计分
 ├── parse/                  # 官谱 JSON 解析
 ├── time/                   # 拍数 / 时间换算
-└── cmd/judge/              # 端到端 CLI demo（native，从文件路径读谱面）
+└── cmd/judge/              # 端到端 CLI demo（native + wasm，从文件路径读谱面）
 ```
 
 ## Scope（已实现）
@@ -62,19 +62,24 @@ moon test  --deny-warn --target all
 ### 运行 CLI demo
 
 CLI 用于演示「解析 → 判定 → 计分」全链路。它依赖 `async/fs` 读文件，
-因此**仅限 native 后端**；库包（core/parse/time）仍是四目标，不受影响。
+该库仅支持 **native 和 wasm** 后端，故 CLI 限定这两个目标；
+库包（core/parse/time）仍是四目标（wasm/wasm-gc/js/native），不受影响。
 
 ```bash
-# 从文件路径读取谱面（推荐）
+# 从文件路径读取谱面（native 或 wasm 均可）
 moon run --target native cmd/judge fixtures/mini.phi.json
+moon run --target wasm   cmd/judge fixtures/mini.phi.json
 # 输出：parsed 1 line(s), 5 note(s) / score: 1000000
 
 # 不带参数时使用内置示例谱面（向后兼容）
-moon run --target native cmd/judge
+moon run --target wasm cmd/judge
 ```
 
-注意：`moon run cmd/judge`（不带 `--target native`）会失败——默认 wasm 后端
-不包含这个 native-only 包。wasm / js 构建正常，只是产物中不含 CLI。
+注意：
+- `moon run cmd/judge` 不带 `--target` 会走默认 wasm，此时**可以运行**（CLI 已支持 wasm）；
+  但显式写清目标更稳妥。
+- `js` / `wasm-gc` 构建正常，但产物中**不含 CLI**——`async/fs` 在这两个后端是
+  `unimplemented`，无法读文件。库的解析/判定/计分功能在所有四目标均可用。
 
 ## 待完善（后续步骤）
 

@@ -24,3 +24,6 @@ jobs:
 
       - name: Native CLI smoke test
         run: moon run --target native cmd/judge fixtures/mini.phi.json
+
+      - name: Wasm CLI smoke test
+        run: moon run --target wasm cmd/judge fixtures/mini.phi.json

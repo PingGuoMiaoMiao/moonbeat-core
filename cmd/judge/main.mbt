@@ -1,8 +1,8 @@
 ///|
 /// Thin CLI demo. Not a game — it parses a chart (from a file path argument or
 /// a built-in fixture), simulates a full-combo run, and prints judgment stats.
-/// File reading uses async/fs, which is available on the native backend only;
-/// the library packages remain multi-target.
+/// File reading uses async/fs, available on native and wasm backends only;
+/// the library packages remain multi-target (wasm/wasm-gc/js/native).
 
 const DEMO_CHART : String =
   #|{"formatVersion":3,"offset":0.0,"judgeLineList":[{"bpm":240.0,"notesAbove":[{"type":1,"time":0,"positionX":0.3},{"type":1,"time":4,"positionX":-0.2},{"type":3,"time":8,"holdTime":4,"positionX":0.5},{"type":4,"time":16,"positionX":0.0}],"notesBelow":[{"type":1,"time":2,"positionX":0.1}]}]}
