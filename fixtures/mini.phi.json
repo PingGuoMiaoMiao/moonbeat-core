@@ -1,0 +1,18 @@
+{
+  "formatVersion": 3,
+  "offset": 0.0,
+  "judgeLineList": [
+    {
+      "bpm": 240.0,
+      "notesAbove": [
+        { "type": 1, "time": 0, "positionX": 0.3 },
+        { "type": 1, "time": 4, "positionX": -0.2 },
+        { "type": 3, "time": 8, "holdTime": 4, "positionX": 0.5 },
+        { "type": 4, "time": 16, "positionX": 0.0 }
+      ],
+      "notesBelow": [
+        { "type": 1, "time": 2, "positionX": 0.1 }
+      ]
+    }
+  ]
+}

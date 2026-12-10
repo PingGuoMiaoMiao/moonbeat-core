@@ -6,7 +6,7 @@
 
 > **这是一个库，不是游戏。** 渲染、音频与输入由宿主应用负责。
 
-> 当前状态：骨架阶段（Step 2）。判定 / 计分 / 解析器将在后续步骤实现。
+> 当前状态：可运行原型（判定 / 计分 / 解析器已实现，19 个测试全绿）。
 
 ## 目录结构
 
@@ -16,33 +16,56 @@ moonbeat-core/
 ├── README.md / README.mbt.md
 ├── LICENSE                 # MIT
 ├── THIRD_PARTY.md          # 参考与合规声明
+├── fixtures/mini.phi.json  # 示例谱面
 ├── core/                   # 谱面数据模型、判定状态机、计分
 ├── parse/                  # 官谱 JSON 解析
 ├── time/                   # 拍数 / 时间换算
-└── cmd/judge/              # 极薄 CLI demo，不是游戏本体
+└── cmd/judge/              # 端到端 CLI demo（内置示例谱面）
 ```
 
-## Scope
+## Scope（已实现）
 
-- 解析 Phigros 官谱 JSON 的最小子集（Tap / Hold / Flick）
-- 事件驱动的判定状态机（Perfect / Good / Bad / Miss、Combo）
-- 准确率与分数统计
+- `time`：官谱 T 单位换算 `t * 1.875 / bpm`，offset 处理
+- `core`：NoteKind(Tap/Hold/Flick)、Note、JudgeLine、Chart 类型
+- `core`：判定状态机 `grade(delta)` → Perfect/Good/Bad/Miss，`apply(state, judgement)` 纯函数更新
+- `core`：准确率（Perfect=1.0 / Good=0.6 / Bad=0.2）与分数（0.9×准确率 + 0.1×最大连击占比，满分 1,000,000）
+- `parse`：`@json` 解析官谱子集，`Result[Chart, String]` 明确报错
 - 多目标构建：wasm / wasm-gc / js / native
 
-## Non-goals
+## Non-goals（明确不做）
 
-- Drag 音符（v1 明确报错拒绝）
+- Drag 音符（type=2，解析时明确报错拒绝）
 - 谱面事件（移动 / 旋转 / 透明度 / 速度）
 - 音频播放、渲染、输入处理、完整游戏逻辑
 - 任何游戏本体素材或真实谱面数据
+
+## 用法
+
+```moonbit
+// 解析
+let chart = @parse.parse_chart(json_string)
+// 判定（delta 为秒）
+let judgement = @core.grade(0.05)       // Perfect
+let state = @core.apply(@core.initial_state(), judgement)
+// 计分
+let sc = @core.score(state, total_notes)
+```
 
 ## 本地开发
 
 ```bash
 moon check --target all
 moon test  --target all
-moon run   cmd/judge
+moon run   cmd/judge      # 输出：parsed 1 line / 5 notes, score 1000000
 ```
+
+## 待完善（后续步骤）
+
+- [ ] `cmd/judge` 从文件路径读取谱面（当前内置示例字符串）
+- [ ] Hold 中途判定 / Flick 方向判定（当前简化为时间点判定）
+- [ ] JS/WASM 导出 API，供前端调用
+- [ ] 更多 fixture 与覆盖率分析（`moon coverage`）
+- [ ] 发布到 Mooncakes 并提交赛事验收
 
 ## 参考与致谢
 

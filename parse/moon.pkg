@@ -1,0 +1,5 @@
+import {
+  "moonbitlang/core/json",
+  "PingGuoMiaoMiao/moonbeat-core/core",
+  "PingGuoMiaoMiao/moonbeat-core/time",
+}
