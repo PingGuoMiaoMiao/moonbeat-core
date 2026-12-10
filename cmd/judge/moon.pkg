@@ -1,0 +1,7 @@
+import {
+  "PingGuoMiaoMiao/moonbeat-core/core",
+  "PingGuoMiaoMiao/moonbeat-core/parse",
+  "PingGuoMiaoMiao/moonbeat-core/time",
+}
+
+pkgtype(kind: "executable")
