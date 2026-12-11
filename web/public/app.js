@@ -155,6 +155,8 @@
   let shake = 0, motes = [];
   let heldKeys = 0;
   let lastFrame = null;   // last kernel frame (for hit fx placement)
+  // `frame.l` is z-sorted, so its array position is NOT the judge-line id.
+  let frameLineMap = new Map();
   let comboPulse = 0;
 
   const KEY_LANE = { d: 0, f: 1, j: 2, k: 3 };
@@ -195,7 +197,7 @@
     globalThis.mb_judge_config(chartId, SPEED, W / H);
     stats = null;
     hitFx = [];
-    shake = 0; heldKeys = 0; comboPulse = 0; lastFrame = null;
+    shake = 0; heldKeys = 0; comboPulse = 0; lastFrame = null; frameLineMap = new Map();
     activePointers.clear();
     elScore.textContent = "0000000";
     elAcc.textContent = "100.00%";
@@ -233,13 +235,30 @@
     return COLORS.white;
   }
 
-  // World (x, 0) on line 0 -> screen pixels. Hit sparks live where the note was.
-  function linePointToScreen(lineIndex, x) {
-    const l = lastFrame && lastFrame.l[lineIndex];
+  // World (x, 0) on the given line -> screen pixels.
+  function linePointToScreen(lineId, x) {
+    const l = frameLineMap.get(lineId);
     if (!l) return { x: W / 2 + x * PROJ, y: H / 2 };
     const wx = l.a * x + l.c * 0 + l.tx;
     const wy = l.b * x + l.d * 0 + l.ty;
     return { x: W / 2 + wx * PROJ, y: H / 2 - wy * PROJ };
+  }
+
+  // Exact screen point of a note's origin: line matrix * note local origin.
+  // The kernel emits `li` (line id) and `n` (note index) with every event.
+  function noteScreenPoint(ev) {
+    const f = lastFrame;
+    const l = f && frameLineMap.get(ev.li);
+    if (l) {
+      for (const n of f.n) {
+        if (n.li === ev.li && n.id === ev.n) {
+          const wx = l.a * n.e + l.c * n.f + l.tx;
+          const wy = l.b * n.e + l.d * n.f + l.ty;
+          return { x: W / 2 + wx * PROJ, y: H / 2 - wy * PROJ };
+        }
+      }
+    }
+    return linePointToScreen(ev.li || 0, ev.x);
   }
 
   function hexToRgb(hex) {
@@ -249,19 +268,33 @@
 
   function applyEvent(ev) {
     const grade = ev.g;
+    // -2: hold spark. phira emits one every 0.15/speed while the hold is live;
+    // it carries no grade, so no beep, no shake, just a small gold spark.
+    if (grade === -2) {
+      const p = noteScreenPoint(ev);
+      hitFx.push({
+        x: p.x, y: p.y,
+        age: 0,
+        life: HITFX_LIFE * 0.55,
+        rgb: hexToRgb(COLORS.gold),
+        scale: 0.58,
+      });
+      return;
+    }
     const lane = laneFromX(ev.x);
     if (grade < 0) {
       beep(LANE_PITCH[lane], audioCtx.currentTime, 0.05, 0.05);
       return;
     }
     if (grade === 3) return; // miss: phira relies on the line colour
-    const p = linePointToScreen(0, ev.x);
+    const p = noteScreenPoint(ev);
     const tint = grade === 0 ? COLORS.gold : COLORS.blue;
     hitFx.push({
       x: p.x, y: p.y,
       age: 0,
-      life: 0.34,
+      life: HITFX_LIFE,
       rgb: hexToRgb(tint),
+      scale: 1,
     });    beep(LANE_PITCH[lane], audioCtx.currentTime, 0.08, 0.09);
     if (grade === 0) shake = Math.min(shake + 1.2, 3);
   }
@@ -425,7 +458,7 @@
       const col = frame % cols, row = Math.floor(frame / cols);
       // grows fast then settles, fades out on the tail of the animation
       const grow = 0.55 + 0.85 * Math.sqrt(p);
-      const r = PROJ * NOTE_SCALE * grow * 1.15 * RES.hitFxScale;
+      const r = PROJ * NOTE_SCALE * grow * 1.15 * RES.hitFxScale * (f.scale || 1);
       const alpha = p < 0.55 ? 1 : 1 - (p - 0.55) / 0.45;
       ctx.globalAlpha = alpha * 0.85;
       const tex = tinted(RES.hitFx, f.rgb.r, f.rgb.g, f.rgb.b);
@@ -517,7 +550,11 @@
       shake *= 0.86;
     }
     if (chartId >= 0) {
-      if (!paused) lastFrame = frameAt(t);
+      if (!paused) {
+        lastFrame = frameAt(t);
+        frameLineMap = new Map();
+        for (const l of lastFrame.l) frameLineMap.set(l.id, l);
+      }
       if (lastFrame) drawFrame(lastFrame);
     }
     ctx.restore();
@@ -667,6 +704,7 @@
     respack: () => RES.ready,
     fx: () => hitFx.length,
     pointers: () => activePointers.size,
+    chartId: () => chartId,
   };
   (async () => {
     const ok = await loadRespack();

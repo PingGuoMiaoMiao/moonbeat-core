@@ -70,6 +70,25 @@ const ported = await page.evaluate(() => {
     judgeId,
     eventsOk: typeof events === "string" && events.startsWith("["),
     statsOk: typeof stats === "string" && stats.includes("\"score\""),
+    ...(() => {
+      // Hold sparks: press a hold note and count GRADE_HOLD_PARTICLE (-2)
+      // against real commits (>= 0). Sparks must never score.
+      const sched = JSON.parse(globalThis.mb_port_schedule(id));
+      const hold = sched.find((n) => n.k === 1);
+      if (!hold) return { holdSparks: -1, holdCommits: -1 };
+      globalThis.mb_judge_reset(judgeId);
+      globalThis.mb_judge_update(judgeId, hold.t - 0.2);
+      globalThis.mb_judge_key(judgeId, hold.t);
+      let sparks = 0, commits = 0;
+      for (let t = hold.t; t < hold.t + 0.5; t += 0.01) {
+        for (const e of JSON.parse(globalThis.mb_judge_update(judgeId, t))) {
+          if (e.g === -2) sparks++;
+          else if (e.g >= 0) commits++;
+        }
+      }
+      globalThis.mb_judge_reset(judgeId);
+      return { holdSparks: sparks, holdCommits: commits };
+    })(),
   };
 });
 console.log("ported core:", JSON.stringify(ported));
@@ -149,6 +168,7 @@ const ok =
   ported.ok === true && ported.count > 50 && ported.lines >= 1 &&
   ported.end > 30 && ported.frameOk === true &&
   ported.judgeId >= 0 && ported.eventsOk === true && ported.statsOk === true &&
+  ported.holdSparks > 0 && ported.holdCommits === 0 &&
   hud.respack === true && hud.canvasW >= 1000 &&
   hud.raw.p + hud.raw.g > 0 &&
   hud.pointers === 0 &&

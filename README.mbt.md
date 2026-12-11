@@ -333,7 +333,8 @@ flick/drag 可提前 `LIMIT_GOOD`、候选排序 `dt + max(dist/0.13175 - 1, 0) 
   统一 `W/2` 投影 / HUD 位置）
 - [x] 触屏 / 多点触摸路径（`port/flick.mbt` 的 `FlickTracker` + `session_touch_*`；
   指针位置参与 hold 松手与 drag/flick 预判定，多指各判各的）
-- [ ] Hold 持续期沿光柱的周期火花（phira `HOLD_PARTICLE_INTERVAL = 0.15s`）
+- [x] Hold 持续期沿光柱的周期火花（`port/session.mbt` 按 `HOLD_PARTICLE_INTERVAL /
+  speed` 推进游标并导出 `GRADE_HOLD_PARTICLE`；宿主按音符矩阵定位火花）
 - [ ] 谱面 `effects` 粒子系统与 `bezier != 0` 自定义贝塞尔缓动
 - [ ] `text` / `gif` / `paint` 判定线类型与 `attachUI`
 - [ ] 更多 fixture 与覆盖率分析（`moon coverage`）

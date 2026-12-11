@@ -78,14 +78,14 @@ pub fn port_frame(id : Int, time : Double, aspect : Double, alpha : Double, note
   let ls : Array[String] = []
   for l in f.lines {
     let piece =
-      "{\"r\":\{num(l.rot)},\"a\":\{num(l.mat_a)},\"b\":\{num(l.mat_b)},\"c\":\{num(l.mat_c)},\"d\":\{num(l.mat_d)},\"tx\":\{num(l.mat_tx)},\"ty\":\{num(l.mat_ty)},\"al\":\{num(l.alpha)},\"cr\":\{num(l.color.r)},\"cg\":\{num(l.color.g)},\"cb\":\{num(l.color.b)},\"ln\":\{num(l.half_len)},\"th\":\{num(l.half_thick)},\"bl\":\{if l.show_below { 1 } else { 0 }},\"hc\":\{if l.has_color { 1 } else { 0 }}}"
+      "{\"id\":\{l.id.to_string()},\"r\":\{num(l.rot)},\"a\":\{num(l.mat_a)},\"b\":\{num(l.mat_b)},\"c\":\{num(l.mat_c)},\"d\":\{num(l.mat_d)},\"tx\":\{num(l.mat_tx)},\"ty\":\{num(l.mat_ty)},\"al\":\{num(l.alpha)},\"cr\":\{num(l.color.r)},\"cg\":\{num(l.color.g)},\"cb\":\{num(l.color.b)},\"ln\":\{num(l.half_len)},\"th\":\{num(l.half_thick)},\"bl\":\{if l.show_below { 1 } else { 0 }},\"hc\":\{if l.has_color { 1 } else { 0 }}}"
     ls.push(piece)
   }
   let ns : Array[String] = []
   for fn_ in f.notes {
     let d = fn_.draw
     let piece =
-      "{\"li\":\{fn_.line.to_string()},\"o\":\{d.order.to_string()},\"k\":\{d.kind.to_string()},\"al\":\{num(d.alpha)},\"s\":\{num(d.size)},\"a\":\{num(d.mat_a)},\"b\":\{num(d.mat_b)},\"c\":\{num(d.mat_c)},\"d\":\{num(d.mat_d)},\"e\":\{num(d.mat_tx)},\"f\":\{num(d.mat_ty)},\"hb\":\{num(d.hold_bottom)},\"ht\":\{num(d.hold_top)},\"hh\":\{if d.hold_head { 1 } else { 0 }},\"bl\":\{if d.below { 1 } else { 0 }}}"
+      "{\"li\":\{fn_.line.to_string()},\"id\":\{fn_.id.to_string()},\"o\":\{d.order.to_string()},\"k\":\{d.kind.to_string()},\"al\":\{num(d.alpha)},\"s\":\{num(d.size)},\"a\":\{num(d.mat_a)},\"b\":\{num(d.mat_b)},\"c\":\{num(d.mat_c)},\"d\":\{num(d.mat_d)},\"e\":\{num(d.mat_tx)},\"f\":\{num(d.mat_ty)},\"hb\":\{num(d.hold_bottom)},\"ht\":\{num(d.hold_top)},\"hh\":\{if d.hold_head { 1 } else { 0 }},\"bl\":\{if d.below { 1 } else { 0 }}}"
     ns.push(piece)
   }
   "{\"t\":\{num(time)},\"l\":[\{ls.join(",")}],\"n\":[\{ns.join(",")}]}"
@@ -189,7 +189,8 @@ fn events_json(s : @port.Session) -> String {
     let xs = num(e.x)
     let ds = num(e.diff)
     let ns = e.note.to_string()
-    parts.push("{\"g\":\{gs},\"x\":\{xs},\"d\":\{ds},\"n\":\{ns}}")
+    let ls = e.line.to_string()
+    parts.push("{\"g\":\{gs},\"li\":\{ls},\"x\":\{xs},\"d\":\{ds},\"n\":\{ns}}")
   }
   "[\{parts.join(",")}]"
 }

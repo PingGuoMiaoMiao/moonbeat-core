@@ -23,6 +23,10 @@ pub const GRADE_MISS : Int = 3
 /// grade arrives when the tail is released, so the host gets a separate code.
 pub const GRADE_HOLD_START : Int = -1
 
+/// Host-only code: a hold spark. Carries no grade, commits nothing; it exists
+/// so the renderer can place the spark at the note instead of the line origin.
+pub const GRADE_HOLD_PARTICLE : Int = -2
+
 /// One entry of phira's `judgements` vector, in the order the core produced it.
 pub struct JudgeEvent {
   /// 0 perfect, 1 good, 2 bad, 3 miss, -1 hold started
@@ -52,6 +56,10 @@ pub struct Session {
   orders : Array[Array[Int]]
   /// per line: how many entries of `orders` are already past (`Judge::notes[i].1`)
   cursors : Array[Int]
+  /// per line, per note: music time of the next hold spark. `-1` = not started.
+  /// phira keeps this in the `at` field of `JudgeStatus::Hold`; we keep it out
+  /// of the judge state so the hit offset stays intact.
+  hold_particles : Array[Array[Double]]
   mut last_time : Double
   /// number of keys currently held (`key_down_count`)
   mut key_count : Int
@@ -127,10 +135,16 @@ fn build_order(l : JudgeLine) -> Array[Int] {
 pub fn session_new(c : Chart) -> Session {
   let orders : Array[Array[Int]] = []
   let cursors : Array[Int] = []
+  let hold_particles : Array[Array[Double]] = []
   let mut total = 0
   for l in c.lines {
     orders.push(build_order(l))
     cursors.push(0)
+    let slots : Array[Double] = []
+    for _n in l.notes {
+      slots.push(-1.0)
+    }
+    hold_particles.push(slots)
     for n in l.notes {
       if !(n.fake) {
         total = total + 1
@@ -142,6 +156,7 @@ pub fn session_new(c : Chart) -> Session {
     inner: judge_new(total),
     orders: orders,
     cursors: cursors,
+    hold_particles: hold_particles,
     last_time: 0.0,
     key_count: 0,
     events: [],
@@ -164,6 +179,11 @@ pub fn session_reset(s : Session) -> Unit {
   s.key_count = 0
   s.events = []
   s.pointers.clear()
+  for slots in s.hold_particles {
+    for i = 0; i < slots.length(); i = i + 1 {
+      slots[i] = -1.0
+    }
+  }
 }
 
 /// Record a judgement exactly like phira's commit loop: miss always carries
@@ -619,6 +639,16 @@ pub fn session_update(s : Session, t : Double) -> Unit {
           let et = match n.kind {
             Hold(v, _) => v
             _ => n.time
+          }
+          // phira `core/note.rs::update`: while the hold is live, emit one spark
+          // every `HOLD_PARTICLE_INTERVAL / speed` seconds. The cursor advances
+          // by the interval (not to `t`) so a frame hitch does not shift the beat.
+          let cur = s.hold_particles[li][id]
+          if cur < 0.0 {
+            s.hold_particles[li][id] = t
+          } else if t > cur {
+            s.hold_particles[li][id] = cur + HOLD_PARTICLE_INTERVAL / spd
+            session_emit(s, GRADE_HOLD_PARTICLE, li, id, t, 0.0)
           }
           if (et - t) / spd <= LIMIT_BAD {
             note_set_judge(n, judge_hold_state(perfect, at, diff, true, up_time))

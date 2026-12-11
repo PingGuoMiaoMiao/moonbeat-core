@@ -8,6 +8,9 @@ pub const VIEW_CULL_ABOVE : Double = 1.5
 
 /// Per-frame state of one judge line.
 pub struct FrameLine {
+  /// real judge-line index; `lines` is z-sorted, so the host must not use the
+  /// array position as an id
+  id : Int
   /// rotation in degrees (`fetch_rot`)
   rot : Double
   /// full transform (`now_transform`)
@@ -33,6 +36,9 @@ pub struct FrameLine {
 /// A note draw state tagged with its judge line.
 pub struct FrameNote {
   line : Int
+  /// index of this note inside `line.notes`, so the host can match a judge
+  /// event back to the exact sprite (hold particles, hit FX placement).
+  id : Int
   draw : NoteDraw
 }
 
@@ -136,6 +142,7 @@ pub fn chart_frame(c : Chart, time : Double, aspect : Double, alpha : Double, no
       None => clr(1.0, 1.0, 1.0, 1.0)
     }
     out_lines.push({
+      id: id,
       rot: line_fetch_rot(l, c.lines),
       mat_a: m.a,
       mat_b: m.b,
@@ -154,10 +161,10 @@ pub fn chart_frame(c : Chart, time : Double, aspect : Double, alpha : Double, no
       attach_ui: l.attach_ui,
       has_color: !anim_is_default(l.color),
     })
-    for n in l.notes {
+    for i, n in l.notes {
       let d = note_render(n, cx, cfg, !n.above)
       if d.visible {
-        out_notes.push({ line: id, draw: d })
+        out_notes.push({ line: id, id: i, draw: d })
       }
     }
   }

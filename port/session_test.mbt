@@ -170,3 +170,93 @@ test "session: reset clears judgements and cursors" {
   @port.session_key_down(s, 1.0)
   assert_eq(@port.session_combo(s), 1)
 }
+
+/// Count hold sparks between `from` and `to` while a key stays down.
+fn count_sparks(s : @port.Session, from : Double, to : Double) -> Int {
+  let mut sparks = 0
+  let mut t = from
+  while t < to {
+    @port.session_update(s, t)
+    for e in @port.session_take_events(s) {
+      if e.grade == @port.GRADE_HOLD_PARTICLE {
+        sparks = sparks + 1
+      }
+    }
+    t = t + 0.01
+  }
+  sparks
+}
+
+test "session: hold emits a spark every 0.15s while held" {
+  let s = fresh_session()
+  // hold runs 3.0s..4.0s (beats 6..8 at 120 BPM)
+  @port.session_update(s, 3.0)
+  @port.session_key_down(s, 3.0)
+  // 3.0..3.9 held = 0.9s / 0.15s = 6 slots, the first lands one frame late
+  let sparks = count_sparks(s, 3.0, 3.9)
+  assert_true(sparks >= 5 && sparks <= 6)
+}
+
+test "session: hold spark interval follows chart speed" {
+  let s = fresh_session()
+  @port.session_set_speed(s, 2.0)
+  @port.session_update(s, 3.0)
+  @port.session_key_down(s, 3.0)
+  // interval halves to 0.075s, so the same 0.9s window yields ~12
+  let sparks = count_sparks(s, 3.0, 3.9)
+  assert_true(sparks >= 10 && sparks <= 12)
+}
+
+test "session: hold sparks carry no grade and never commit" {
+  let s = fresh_session()
+  @port.session_update(s, 3.0)
+  @port.session_key_down(s, 3.0)
+  let mut sparks = 0
+  let mut t = 3.0
+  while t < 3.9 {
+    @port.session_update(s, t)
+    for e in @port.session_take_events(s) {
+      if e.grade == @port.GRADE_HOLD_PARTICLE {
+        sparks = sparks + 1
+      }
+    }
+    t = t + 0.01
+  }
+  assert_true(sparks > 0)
+  // only the click at 1.0s and 2.0s were committed so far; the hold is still live
+  assert_eq(@port.session_combo(s), 0)
+  assert_eq(@port.session_count(s, 0), 0)
+  // releasing the tail still grades exactly once
+  @port.session_update(s, 4.0)
+  @port.session_key_up(s)
+  @port.session_update(s, 4.01)
+  assert_eq(@port.session_combo(s), 1)
+  assert_eq(@port.session_count(s, 0), 1)
+}
+
+test "session: a spark cursor does not leak into the hit offset" {
+  let s = fresh_session()
+  @port.session_update(s, 3.0)
+  @port.session_key_down(s, 3.0)
+  let _ = count_sparks(s, 3.0, 3.9)
+  @port.session_update(s, 4.0)
+  @port.session_key_up(s)
+  @port.session_update(s, 4.01)
+  // the hold started exactly on time, so the commit offset must stay ~0 even
+  // though the spark cursor has advanced well past it
+  assert_eq(@port.session_count(s, 0), 1)
+  assert_eq(@port.session_count(s, 1), 0)
+}
+
+test "session: reset clears the spark cursor" {
+  let s = fresh_session()
+  @port.session_update(s, 3.0)
+  @port.session_key_down(s, 3.0)
+  let first = count_sparks(s, 3.0, 3.9)
+  assert_true(first > 0)
+  @port.session_reset(s)
+  @port.session_update(s, 3.0)
+  @port.session_key_down(s, 3.0)
+  let second = count_sparks(s, 3.0, 3.9)
+  assert_eq(first, second)
+}
