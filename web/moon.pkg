@@ -1,0 +1,39 @@
+pkgtype(kind: "foreign_library")
+supported_targets = "js"
+
+import {
+  "PingGuoMiaoMiao/moonbeat-core/core",
+  "PingGuoMiaoMiao/moonbeat-core/parse",
+  "PingGuoMiaoMiao/moonbeat-core/time",
+  "PingGuoMiaoMiao/moonbeat-core/port",
+}
+
+options(
+  link: {
+    "js": { "exports": [
+      "mb_grade",
+      "mb_score",
+      "mb_accuracy",
+      "mb_parse",
+      "mb_beat_to_seconds",
+      "mb_version",
+      "mb_port_load",
+      "mb_port_error",
+      "mb_port_end",
+      "mb_port_count",
+      "mb_port_lines",
+      "mb_port_frame",
+      "mb_port_schedule",
+      "mb_judge_new",
+      "mb_judge_reset",
+      "mb_judge_key",
+      "mb_judge_release",
+      "mb_judge_update",
+      "mb_judge_stats",
+      "mb_judge_config",
+      "mb_judge_touch_down",
+      "mb_judge_touch_move",
+      "mb_judge_touch_up",
+    ], "format": "iife" },
+  },
+)
