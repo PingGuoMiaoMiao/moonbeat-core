@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MoonBeat · 月拍</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🌙</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="1040" height="1440"></canvas>
+
+    <!-- Phigros/phira minimal HUD: white type over the illustration -->
+    <button id="pause" title="暂停">Ⅱ</button>
+
+    <div id="progress-rail"><div id="progress-bar"></div></div>
+
+    <div id="combo-wrap">
+      <div id="combo">0</div>
+      <div id="combo-label">COMBO</div>
+    </div>
+
+    <div id="score-wrap">
+      <div id="score">0000000</div>
+      <div id="acc">100.00%</div>
+    </div>
+
+    <div id="judge-flash"></div>
+
+    <div id="song-name">Moonlight Drive</div>
+    <div id="level">AT <b>Lv.11</b></div>
+
+    <!-- Start / Result overlay, Phigros song-card style -->
+    <div id="overlay">
+      <div class="song-card">
+        <div class="card-art"><div class="card-moon">🌙</div></div>
+        <div class="card-body">
+          <h1>Moonlight Drive</h1>
+          <p class="artist">MoonBeat Core · 月拍内核</p>
+          <div class="diff-row">
+            <span class="diff-tag pst">EZ 3</span>
+            <span class="diff-tag prs">HD 7</span>
+            <span class="diff-tag ftr active">AT 11</span>
+          </div>
+          <div id="overlay-body">
+            <p>phira 游玩核心移植 · <b>D F J K</b> 击打四个位置</p>
+            <p class="note-info">音符位置 / 判定线变换 / 判定 / 计分全部由 <b>MoonBit 移植内核</b>逐帧计算</p>
+          </div>
+          <button id="start-btn">PLAY</button>
+          <p class="tiny" id="engine-status">引擎加载中…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MoonBit kernel (iife) first, then the RPE chart, then app -->
+  <script src="web.js"></script>
+  <script src="chart-rpe.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
